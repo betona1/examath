@@ -1,0 +1,38 @@
+# ===== 민감정보 (절대 커밋 금지) =====
+.env
+.env.*
+!.env.example
+**/keystore/
+*.keystore
+*.jks
+
+# ===== 빌드 산출물 =====
+*.apk
+*.aab
+exacooking.apk
+
+# ===== Node =====
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ===== Android / Capacitor / Gradle =====
+app-android/android/build/
+app-android/android/app/build/
+app-android/android/.gradle/
+app-android/android/local.properties
+app-android/android/.idea/
+app-android/android/captures/
+app-android/android/**/build/
+.gradle/
+*.iml
+
+# ===== 에디터 / OS =====
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ===== Claude =====
+.claude/

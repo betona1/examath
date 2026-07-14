@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">엑사쿠킹Math</string>
+    <string name="title_activity_main">엑사쿠킹Math</string>
+    <string name="package_name">com.examath.surimaeul</string>
+    <string name="custom_url_scheme">com.examath.surimaeul</string>
+</resources>

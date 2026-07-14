@@ -1,0 +1,8 @@
+{
+  "appId": "com.examath.surimaeul",
+  "appName": "엑사쿠킹Math",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
