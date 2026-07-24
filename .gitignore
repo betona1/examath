@@ -36,3 +36,6 @@ Thumbs.db
 
 # ===== Claude =====
 .claude/
+
+# ===== Cloudflare Wrangler 캐시 (계정정보 포함) =====
+.wrangler/

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>엑사쿠킹math — Before / After</title>
+<meta name="description" content="아이에게 고통을 준 실패작(BEFORE)과 개선판(AFTER)을 나란히 비교하는 아카이브.">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2b2b33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="failapp">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+
+<style>
+  :root { --before: #e0603a; --after: #5aa544; --bg: #24242b; --panel: #2f2f38; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    height: 100dvh; display: flex; flex-direction: column;
+    font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif;
+    background: var(--bg); color: #eee; overflow: hidden;
+  }
+
+  /* 상단 바 */
+  header.top {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top));
+    background: #1c1c22; border-bottom: 1px solid #000;
+  }
+  header.top h1 { font-size: 14px; margin: 0; font-weight: 800; letter-spacing: .2px; }
+  header.top .sub { font-size: 11px; color: #9a9aa5; }
+  header.top .spacer { flex: 1; }
+
+  /* 탭 (좁은 화면 전용) */
+  .tabs { display: none; gap: 6px; }
+  .tabs button {
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    border: 0; border-radius: 999px; padding: 6px 14px; color: #fff; opacity: .5;
+    background: #4a4a55;
+  }
+  .tabs button.on { opacity: 1; }
+  .tabs button.b.on { background: var(--before); }
+  .tabs button.a.on { background: var(--after); }
+
+  /* 비교 무대 */
+  .stage { flex: 1 1 auto; display: flex; min-height: 0; }
+  .pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+          border-right: 2px solid #000; }
+  .pane:last-child { border-right: 0; }
+  .pane-head {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px; font-weight: 800; font-size: 13px; color: #fff;
+  }
+  .pane.before .pane-head { background: linear-gradient(90deg, var(--before), #b94a2c); }
+  .pane.after  .pane-head { background: linear-gradient(90deg, var(--after), #3f7a30); }
+  .pane-head .badge { font-size: 11px; background: rgba(0,0,0,.28); padding: 2px 8px; border-radius: 999px; }
+  .pane-head .spacer { flex: 1; }
+  .pane-head button {
+    font: inherit; font-size: 11px; cursor: pointer; color: #fff;
+    background: rgba(0,0,0,.28); border: 0; border-radius: 6px; padding: 3px 9px;
+  }
+  .frame { flex: 1 1 auto; position: relative; background: #000; min-height: 0; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+
+  /* 좁은 화면 = 폰: 탭으로 전환, 한 번에 하나 */
+  @media (max-width: 820px) {
+    .tabs { display: flex; }
+    .stage { position: relative; }
+    .pane { position: absolute; inset: 0; border: 0; }
+    .pane.hide { display: none; }
+    header.top h1 .full { display: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="top">
+    <h1>🍳 엑사쿠킹math <span class="full">— 실패작 아카이브</span></h1>
+    <span class="sub" id="sub">Before / After</span>
+    <span class="spacer"></span>
+    <div class="tabs">
+      <button class="b on" data-tab="before">😵 BEFORE</button>
+      <button class="a" data-tab="after">🌱 AFTER</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <section class="pane before" data-pane="before">
+      <div class="pane-head">
+        😵 BEFORE <span class="badge">실패작 원본</span>
+        <span class="spacer"></span>
+        <button data-reload="before">↻ 다시</button>
+      </div>
+      <div class="frame"><iframe id="fBefore" src="before/index.html" title="실패작 원본" allow="autoplay"></iframe></div>
+    </section>
+    <section class="pane after hide" data-pane="after">
+      <div class="pane-head">
+        🌱 AFTER <span class="badge">개선판</span>
+        <span class="spacer"></span>
+        <button data-reload="after">↻ 다시</button>
+      </div>
+      <div class="frame"><iframe id="fAfter" src="after/index.html" title="개선판"></iframe></div>
+    </section>
+  </div>
+
+  <script>
+    // 탭 전환 (좁은 화면)
+    var tabs = document.querySelectorAll('.tabs button');
+    var panes = document.querySelectorAll('.pane');
+    tabs.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var t = btn.dataset.tab;
+        tabs.forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+        panes.forEach(function (p) { p.classList.toggle('hide', p.dataset.pane !== t); });
+      });
+    });
+    // 다시 시작(iframe 새로고침)
+    document.querySelectorAll('[data-reload]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var f = document.getElementById(b.dataset.reload === 'before' ? 'fBefore' : 'fAfter');
+        f.src = f.src;
+      });
+    });
+    // 표지 PWA 서비스 워커
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('SW', e); });
+      });
+    }
+  </script>
+</body>
+</html>

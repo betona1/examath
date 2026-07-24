@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>엑사쿠킹math — 싹둑싹둑 뺄셈 요리</title>
+<meta name="description" content="칼잡이 셰프 아미고와 싹둑싹둑! 초등 뺄셈을 CPA 방식으로 배우는 학습 게임.">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f28c2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="엑사math">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -109,5 +121,15 @@
 <script src="js/stages.js"></script>
 <script src="js/arcade.js"></script>
 <script src="js/main.js"></script>
+<script>
+  // PWA 서비스 워커 등록 (오프라인 실행 + 설치 지원)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (err) {
+        console.warn('[examath] SW 등록 실패:', err);
+      });
+    });
+  }
+</script>
 </body>
 </html>
