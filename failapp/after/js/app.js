@@ -1,18 +1,24 @@
 /* app.js — examath AFTER
- * 화면 라우터 + 레슨 루프.
- * 핵심 루프: 홈 → 시작 → 문제(블록 조작 → 답 고르기) → 피드백(무벌칙) → 완료
+ * 화면 라우터 + 레슨 루프 (CPA 3관문: C 실습장 / P 연습장 / A 시험탑)
+ * 홈 → 시작 → 문제(관문별 조작 → 답 고르기) → 무벌칙 피드백 → 완료
  */
 (() => {
   'use strict';
 
-  const AMIGO = '🦊';
   const LESSON_LEN = 5;
   const PRAISE = ['잘했어요! 🌟', '좋아요! 👍', '최고예요! 🎉', '훌륭해요! ✨', '딱 맞아요! 💚', '멋져요! 🌈'];
+
+  // 관문 정의
+  const GATE = {
+    C: { name: '실습장', icon: '🧱', say: '블록을 쪼개서 계산해 볼까?', how: '블록으로', mode: 'concrete' },
+    P: { name: '연습장', icon: '✏️', say: '이번엔 그림으로 풀어 볼까?', how: '그림(십틀)으로', mode: 'pictorial' },
+    A: { name: '시험탑', icon: '🗼', say: '이제 숫자만! 세로셈으로 풀어봐', how: '세로셈으로', mode: 'abstract' },
+  };
 
   const $ = (sel, el = document) => el.querySelector(sel);
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
-  /* ---------- gentle sound (무위협) ---------- */
+  /* ---------- gentle sound ---------- */
   const Sound = (() => {
     let ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -31,7 +37,7 @@
       if (kind === 'tap') tone(520, 0.08);
       else if (kind === 'crack') { tone(300, 0.12, 'triangle'); setTimeout(() => tone(700, 0.12), 55); }
       else if (kind === 'correct') { tone(660, 0.12); setTimeout(() => tone(880, 0.2), 110); }
-      else if (kind === 'wrong') tone(300, 0.22, 'sine', 0.04); // 낮고 부드럽게 — 벌 아님
+      else if (kind === 'wrong') tone(300, 0.22, 'sine', 0.04);
     };
   })();
 
@@ -45,38 +51,59 @@
   /* ---------- home ---------- */
   function renderHome() {
     const s = Store.get();
-    const now = Store.currentWorld();
+    const next = Store.nextGate();               // {world,gate} | null
     $('#hx-xp').textContent = s.xp;
     $('#hx-streak').textContent = s.streakDays;
 
     const path = $('#home-path');
     path.innerHTML = '';
-    for (let w = 1; w <= 3; w++) {
+    Store.WORLDS.forEach(w => {
       const meta = Problems.WORLDS[w];
-      const unlocked = Store.isUnlocked(w);
-      const done = Store.isDone(w);
-      const isNow = w === now && unlocked && !done;
+      const unlocked = Store.isWorldUnlocked(w);
+      const cleared = Store.worldCleared(w);
+      const isNowWorld = !!next && next.world === w;
+
+      const row = document.createElement('div');
+      row.className = 'node-row';
 
       const node = document.createElement('button');
-      node.className = 'node' + (done ? ' done' : '') + (isNow ? ' now' : '') + (!unlocked ? ' locked' : '');
+      node.className = 'node' + (cleared ? ' done' : '') + (isNowWorld ? ' now' : '') + (!unlocked ? ' locked' : '');
       node.disabled = !unlocked;
-      node.innerHTML = done ? '✓' : (!unlocked ? '🔒' : '★');
-      node.addEventListener('click', () => startLesson(w));
+      node.innerHTML = cleared ? '✓' : (!unlocked ? '🔒' : '★');
+      node.addEventListener('click', () => startLesson(w, Store.nextGateInWorld(w)));
 
-      const wrap = document.createElement('div');
-      wrap.className = 'node-row';
+      const body = document.createElement('div');
+      body.className = 'node-body';
       const label = document.createElement('div');
-      label.className = 'node-label' + (isNow ? ' hot' : '');
+      label.className = 'node-label' + (isNowWorld ? ' hot' : '');
       label.innerHTML = `<b>WORLD ${w} · ${meta.title}</b><span>${meta.sub} · ${meta.badge}</span>`;
-      wrap.append(node, label);
-      path.appendChild(wrap);
-    }
+
+      const gates = document.createElement('div');
+      gates.className = 'gates';
+      Store.GATES.forEach(g => {
+        const gm = GATE[g];
+        const gdone = Store.gateDone(w, g);
+        const gopen = Store.gateUnlocked(w, g);
+        const gnow = !!next && next.world === w && next.gate === g;
+        const b = document.createElement('button');
+        b.className = 'gate ' + (gdone ? 'g-done' : gnow ? 'g-now' : gopen ? 'g-open' : 'g-lock');
+        b.disabled = !gopen;
+        b.innerHTML = `<span class="gi">${gdone ? '✓' : gm.icon}</span><i>${gm.name}</i>`;
+        b.title = `${gm.name} — ${gm.how}`;
+        b.addEventListener('click', (e) => { e.stopPropagation(); if (gopen) startLesson(w, g); });
+        gates.appendChild(b);
+      });
+
+      body.append(label, gates);
+      row.append(node, body);
+      path.appendChild(row);
+    });
   }
 
-  /* ---------- lesson state ---------- */
+  /* ---------- lesson ---------- */
   let L = null;
 
-  function startLesson(world) {
+  function startLesson(world, gate) {
     Store.touchStreak();
     const queue = [];
     let prev = null;
@@ -85,54 +112,56 @@
       prev = p.key;
       queue.push(p);
     }
-    L = { world, queue, idx: 0, total: LESSON_LEN, correct: 0, answered: 0,
-          xp: 0, start: Date.now(), curBlocks: null };
+    L = { world, gate, queue, total: LESSON_LEN, correct: 0, answered: 0,
+          xp: 0, start: Date.now(), renderer: null, ansSlot: null };
 
-    const meta = Problems.WORLDS[world];
+    const meta = Problems.WORLDS[world], gm = GATE[gate];
+    $('#start-emoji').textContent = gm.icon;
     $('#start-world').textContent = `WORLD ${world} · ${meta.title}`;
-    $('#start-sub').textContent = `${meta.sub} · ${meta.badge}`;
-    $('#start-meta').textContent = `블록으로 배우기 · 문제 ${LESSON_LEN}개`;
+    $('#start-sub').textContent = `${gm.name} · ${meta.sub}`;
+    $('#start-meta').textContent = `${gm.how} 풀기 · 문제 ${LESSON_LEN}개`;
     go('start');
   }
 
-  /* ---------- play ---------- */
+  function say(t) { $('#say').textContent = t; }
+
   function playNext() {
     if (!L.queue.length) return showDone();
-    const p = L.queue[0];                // 항상 맨 앞을 푼다
+    const p = L.queue[0];
     L.cur = p;
+    const gm = GATE[L.gate];
 
     // reset play UI
     $('#feedback').className = 'feedback';
     $('#feedback').innerHTML = '';
     $('#answerbar').innerHTML = '';
     $('#answerbar').classList.remove('show');
-    $('#instruct-slot').style.display = '';
-
-    // progress = 통과한 문제 수 / 목표 (단조 증가)
     $('#play-prog').style.width = clamp(L.correct / L.total * 100, 4, 100) + '%';
     $('#play-energy').textContent = '⚡ 5';
+    say(gm.say);
 
-    say('이 블록으로 계산해 볼까?');
-    // 수식: a − b = ?
-    $('#eq').innerHTML =
-      `<span class="big num">${p.a}</span><span class="op">−</span>` +
-      `<span class="big num">${p.b}</span><span class="op">=</span>` +
-      `<span class="big num q" id="eq-ans">?</span>`;
+    const eqEl = $('#eq');
+    if (L.renderer) L.renderer.destroy();
 
-    if (L.curBlocks) L.curBlocks.destroy();
-    L.curBlocks = Blocks.mount($('#blocks'), p, {
-      sound: Sound,
-      onReady: (answerFromBlocks) => askAnswer(p, answerFromBlocks),
-    });
+    if (L.gate === 'A') {
+      eqEl.style.display = 'none';
+      L.renderer = Abstract.mount($('#blocks'), p, { onReady: () => askAnswer(p) });
+      L.ansSlot = $('#blocks .vq');
+    } else {
+      eqEl.style.display = '';
+      eqEl.innerHTML =
+        `<span class="big num">${p.a}</span><span class="op">−</span>` +
+        `<span class="big num">${p.b}</span><span class="op">=</span>` +
+        `<span class="big num q" id="eq-ans">?</span>`;
+      const skin = L.gate === 'P' ? CPA.skins.pictorial : CPA.skins.concrete;
+      L.renderer = CPA.mount($('#blocks'), p, { skin, sound: Sound, onReady: () => askAnswer(p) });
+      L.ansSlot = $('#eq-ans');
+    }
     go('play');
   }
 
-  function say(t) { $('#say').textContent = t; }
-
-  // 블록 조작 끝 → "그래서 답은?" MCQ
-  function askAnswer(p, blocksAnswer) {
-    $('#instruct-slot').style.display = 'none';
-    say('그래서 답은 몇 개일까?');
+  function askAnswer(p) {
+    say('그래서 답은 몇일까?');
     const bar = $('#answerbar');
     bar.innerHTML = '';
     Problems.choices(p.answer).forEach(v => {
@@ -146,29 +175,25 @@
   }
 
   function evaluate(p, picked, btn) {
-    // 한 번 고르면 나머지 잠금
     $('#answerbar').querySelectorAll('.choice').forEach(c => c.disabled = true);
     L.answered++;
-    $('#eq-ans').textContent = p.answer;
-    $('#eq-ans').classList.remove('q');
+    if (L.ansSlot) { L.ansSlot.textContent = p.answer; L.ansSlot.classList.add('filled'); }
 
     if (picked === p.answer) {
       btn.classList.add('ok');
       L.correct++;
-      const xp = 4;
-      L.xp += xp; Store.addXp(xp);
+      const xp = 4; L.xp += xp; Store.addXp(xp);
       Sound('correct');
-      L.queue.shift();                       // 이 문제 통과
+      L.queue.shift();
       feedback(true, p);
     } else {
       btn.classList.add('no');
       Sound('wrong');
-      // 무벌칙: 정답 강조 + 뒤에 재출제(1회)
       $('#answerbar').querySelectorAll('.choice').forEach(c => {
         if (+c.textContent === p.answer) c.classList.add('reveal');
       });
       L.queue.shift();
-      if (!p.requeued) { p.requeued = true; L.queue.push(p); } // 딱 한 번 다시
+      if (!p.requeued) { p.requeued = true; L.queue.push(p); }
       feedback(false, p);
     }
   }
@@ -178,12 +203,11 @@
     if (ok) {
       const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
       const why = (p.a % 10) < (p.b % 10)
-        ? '십모형을 쪼개서 낱개로 바꿨어요.'
+        ? '받아내림(10 빌려오기)을 잘 했어요.'
         : '차근차근 잘 뺐어요.';
       el.className = 'feedback ok show';
       el.innerHTML =
-        `<div class="ttl">🌟 ${praise}</div>` +
-        `<div class="sub">${why}</div>` +
+        `<div class="ttl">🌟 ${praise}</div><div class="sub">${why}</div>` +
         `<button class="cta" id="fb-next">계속</button>`;
     } else {
       el.className = 'feedback no show';
@@ -197,7 +221,8 @@
 
   /* ---------- done ---------- */
   function showDone() {
-    Store.completeWorld(L.world);
+    Store.completeGate(L.world, L.gate);
+    const gm = GATE[L.gate];
     const acc = L.answered ? Math.round(L.correct / L.answered * 100) : 100;
     const secs = Math.round((Date.now() - L.start) / 1000);
     const mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
@@ -205,15 +230,23 @@
     $('#done-xp').textContent = '+' + L.xp;
     $('#done-acc').textContent = acc + '%';
     $('#done-time').textContent = `${mm}:${ss}`;
-    // 항상 긍정 프레이밍
-    $('#done-note').textContent = acc >= 80 ? '오늘도 한 걸음 컸어요 🌱' : '블록이 도와줬죠? 계속 크는 중이에요 🌱';
+
+    let title = `${gm.icon} ${gm.name} 통과!`, note;
+    if (L.gate === 'A') {
+      note = Store.worldCleared(L.world)
+        ? '🎉 시험탑 클리어! 다음 마을이 열렸어요'
+        : '오늘도 한 걸음 컸어요 🌱';
+    } else {
+      note = `다음 관문(${GATE[Store.nextGateInWorld(L.world)] ? GATE[Store.nextGateInWorld(L.world)].name : ''})이 열렸어요 🌱`;
+    }
+    $('#done-title').textContent = title;
+    $('#done-note').textContent = note;
     go('done');
   }
 
-  /* ---------- wire up ---------- */
+  /* ---------- wire ---------- */
   document.addEventListener('DOMContentLoaded', () => {
     ['home', 'start', 'play', 'done'].forEach(n => screens[n] = $('#screen-' + n));
-
     $('#start-go').addEventListener('click', playNext);
     $('#start-back').addEventListener('click', () => { renderHome(); go('home'); });
     $('#done-home').addEventListener('click', () => { renderHome(); go('home'); });
@@ -221,7 +254,6 @@
     $('#reset').addEventListener('click', () => {
       if (confirm('진행 상황을 처음부터 다시 시작할까요?')) { Store.reset(); renderHome(); }
     });
-
     renderHome();
     go('home');
   });
