@@ -3,30 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>AFTER — 준비중</title>
-<style>
-  html, body { margin: 0; height: 100%; }
-  body {
-    display: flex; align-items: center; justify-content: center;
-    font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif;
-    background: linear-gradient(160deg, #e8f9e0 0%, #c9efb8 100%);
-    color: #3c5a30; text-align: center; padding: 24px;
-  }
-  .card { max-width: 320px; }
-  .emoji { font-size: 64px; }
-  h1 { font-size: 22px; margin: 12px 0 6px; }
-  p { font-size: 14px; line-height: 1.6; color: #557048; margin: 4px 0; }
-  .tag { display: inline-block; margin-top: 14px; padding: 5px 14px; border-radius: 999px;
-         background: #7cc75a; color: #fff; font-size: 13px; font-weight: 700; }
-</style>
+<meta name="theme-color" content="#3f9d59">
+<title>examath — 블록으로 배우는 뺄셈</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="card">
-    <div class="emoji">🌱</div>
-    <h1>개선판 준비중</h1>
-    <p>실패작에서 배운 것을 바탕으로<br>"또 하고 싶은 게임"을 만드는 중이에요.</p>
-    <p style="opacity:.7; font-size:12px;">벌칙 없음 · 시험지 없음 · 하나의 핵심 놀이</p>
-    <span class="tag">AFTER · coming soon</span>
-  </div>
+<div class="app">
+
+  <!-- ============ HOME ============ -->
+  <section id="screen-home" class="screen">
+    <header class="home-top">
+      <div class="brand">exa<span>math</span></div>
+      <div class="home-stats">
+        <span class="stat-pill">🔥 <b id="hx-streak">0</b></span>
+        <span class="stat-pill">⭐ <b id="hx-xp">0</b></span>
+      </div>
+    </header>
+    <p class="home-lead">오늘의 한 걸음을 골라볼까요?</p>
+    <div id="home-path" class="home-path"></div>
+    <button id="reset" class="linkbtn">처음부터 다시</button>
+  </section>
+
+  <!-- ============ LESSON START ============ -->
+  <section id="screen-start" class="screen">
+    <button id="start-back" class="closebtn" aria-label="닫기">✕</button>
+    <div class="pop">
+      <div class="pop-emoji">🦊</div>
+      <div class="pop-world" id="start-world">WORLD</div>
+      <h2 id="start-sub">두 자리 뺄셈</h2>
+      <p class="pop-meta" id="start-meta"></p>
+      <button id="start-go" class="cta big">계속하기 &nbsp;+20 XP</button>
+    </div>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section id="screen-play" class="screen">
+    <div class="play-top">
+      <button id="play-quit" class="closebtn small" aria-label="나가기">✕</button>
+      <div class="prog"><i id="play-prog"></i></div>
+      <span class="stat-pill" id="play-energy">⚡ 5</span>
+    </div>
+
+    <div class="qcard">
+      <div class="amigo-row">
+        <div class="amigo">🦊</div>
+        <div class="bubble" id="say"></div>
+      </div>
+      <div class="eq" id="eq"></div>
+      <div id="blocks" class="blocks"></div>
+      <div id="instruct-slot"></div>
+    </div>
+
+    <div id="answerbar" class="answerbar"></div>
+    <div id="feedback" class="feedback"></div>
+  </section>
+
+  <!-- ============ DONE ============ -->
+  <section id="screen-done" class="screen">
+    <div class="done-hero">
+      <div class="big-amigo">🦊</div>
+      <h2>레슨 완료!</h2>
+      <p id="done-note">잘 해냈어요 🌱</p>
+    </div>
+    <div class="done-stats">
+      <div class="dstat xp"><div class="v" id="done-xp">+0</div><div class="k">XP</div></div>
+      <div class="dstat acc"><div class="v" id="done-acc">100%</div><div class="k">정확도</div></div>
+      <div class="dstat time"><div class="v" id="done-time">0:00</div><div class="k">걸린 시간</div></div>
+    </div>
+    <button id="done-home" class="cta big">XP 받기</button>
+  </section>
+
+</div>
+
+<script src="js/problems.js"></script>
+<script src="js/state.js"></script>
+<script src="js/blocks.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
