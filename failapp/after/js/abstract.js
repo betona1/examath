@@ -21,10 +21,8 @@ window.Abstract = (() => {
 
     host.innerHTML =
       '<div class="vsum">' +
-        `<div class="vrow vtop">` +
-          `<span class="vop"></span>${digitsCells(pad2(a))}` +
-          `<span class="vhint vhint-t"></span><span class="vhint vhint-o"></span>` +
-        `</div>` +
+        `<div class="vrow vhintrow"><span class="vop"></span><span class="vd hint-t"></span><span class="vd hint-o"></span></div>` +
+        `<div class="vrow vtop"><span class="vop"></span>${digitsCells(pad2(a))}</div>` +
         `<div class="vrow vbot"><span class="vop">−</span>${digitsCells(pad2(b))}</div>` +
         `<div class="vline"></div>` +
         `<div class="vrow vans"><span class="vop"></span><span class="vd vq">?</span><span class="vd"></span></div>` +
@@ -35,17 +33,15 @@ window.Abstract = (() => {
           : '<span class="nohelp">각 자리끼리 그대로 빼요</span>') +
       '</div>';
 
-    // 받아내림 스캐폴딩 토글
+    // 받아내림 스캐폴딩 토글: 십의 자리는 1 줄고(취소선), 일의 자리는 10 늘어남
     const btn = host.querySelector('[data-help]');
     if (btn) {
+      host.querySelector('.hint-t').textContent = (aTens - 1);
+      host.querySelector('.hint-o').textContent = (aOnes + 10);
       let on = false;
       btn.addEventListener('click', () => {
         on = !on;
-        const vs = host.querySelector('.vsum');
-        vs.classList.toggle('show-borrow', on);
-        // 십의 자리는 1 줄고, 일의 자리는 10 늘어남
-        host.querySelector('.vhint-t').textContent = (aTens - 1);
-        host.querySelector('.vhint-o').textContent = (aOnes + 10);
+        host.querySelector('.vsum').classList.toggle('show-borrow', on);
         btn.textContent = on ? '🧱 도움 접기' : '🧱 받아내림 도움';
       });
     }
